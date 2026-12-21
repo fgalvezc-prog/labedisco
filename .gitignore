@@ -174,3 +174,11 @@ __pycache__/
 
 # Allow environment configuration template
 !.env.example
+
+# Testing and coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.pytest_cache/
+.ruff_cache/
