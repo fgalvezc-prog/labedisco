@@ -1,10 +1,8 @@
 import httpx
-
 from fastapi import APIRouter, HTTPException, Query
 
 from app.schemas.artist import ArtistSearchResponse
 from app.services.musicbrainz import search_artists
-
 
 router = APIRouter(
     prefix="/api/v1/artists",

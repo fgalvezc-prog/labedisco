@@ -5,16 +5,15 @@ import time
 import httpx
 
 from app.core.config import (
-    MUSICBRAINZ_BASE_URL,
-    MUSICBRAINZ_USER_AGENT,
-    MUSICBRAINZ_TIMEOUT,
-    MUSICBRAINZ_REQUEST_INTERVAL,
-    MUSICBRAINZ_MAX_RETRIES,
     MUSICBRAINZ_BACKOFF_FACTOR,
+    MUSICBRAINZ_BASE_URL,
+    MUSICBRAINZ_MAX_RETRIES,
     MUSICBRAINZ_MAX_RETRY_DELAY,
+    MUSICBRAINZ_REQUEST_INTERVAL,
+    MUSICBRAINZ_TIMEOUT,
+    MUSICBRAINZ_USER_AGENT,
 )
 from app.schemas.artist import Artist, ArtistSearchResponse
-
 
 logger = logging.getLogger("uvicorn.error")
 

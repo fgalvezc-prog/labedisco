@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.artists import router as artists_router
 
-
 app = FastAPI(
     title="Labedisco API",
     description="Music discovery and analytics platform.",
