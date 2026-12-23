@@ -1,0 +1,9 @@
+-r requirements.txt
+
+# Testing
+pytest
+pytest-cov
+httpx2
+
+# Code quality
+ruff==0.17.8
