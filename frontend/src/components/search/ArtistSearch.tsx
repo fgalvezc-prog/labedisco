@@ -1,8 +1,8 @@
 "use client";
 
 import RotaryKnob from "@/components/ui/RotaryKnob";
-import { useState } from "react";
-import { searchArtists, type Matches } from "@/lib/artists";
+import { useRef, useState } from "react";
+import { searchArtists, SearchError, type SearchReport } from "@/lib/artists";
 import ArtistCard from "@/components/artists/ArtistCard";
 
 export default function ArtistSearch({
@@ -13,23 +13,45 @@ export default function ArtistSearch({
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(5);
   const [busy, setBusy] = useState(false);
-  const [data, setData] = useState<Matches | null>(null);
+  const [data, setData] = useState<SearchReport | null>(null);
   const [error, setError] = useState("");
   const [signal, setSignal] = useState(
     initialOnline ? "API en línea" : "API sin conexión",
   );
 
+  const panel = useRef<HTMLElement>(null);
   async function run(name: string) {
     if (busy || !name.trim()) return;
     setQ(name.trim());
     setBusy(true);
+    if (window.matchMedia("(max-width: 600px)").matches) {
+      if (document.activeElement instanceof HTMLInputElement)
+        document.activeElement.blur();
+      requestAnimationFrame(() =>
+        panel.current?.scrollIntoView({
+          block: "start",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+        }),
+      );
+    }
     setData(null);
     setError("");
     try {
       setData(await searchArtists(name, limit));
       setSignal("API en línea");
     } catch (err) {
-      setSignal("Revisar conexión");
+      setSignal(
+        err instanceof TypeError
+          ? "API sin conexión"
+          : err instanceof SearchError && err.status === 503
+            ? "Servicio ocupado"
+            : err instanceof SearchError && err.status === 422
+              ? "API en línea"
+              : "Consulta fallida",
+      );
       setError(
         err instanceof TypeError
           ? "No se pudo conectar con FastAPI. Comprueba el puerto 8000 y CORS."
@@ -47,10 +69,23 @@ export default function ArtistSearch({
   return (
     <main className="ld-room" lang="es">
       <div className="ld-unit">
+        <i className="ld-screws" aria-hidden="true" />
         <header>
           <h1>labedisco</h1>
           <small>Explorador de artistas</small>
-          <small className="ld-status" data-ok={signal === "API en línea"}>
+          <small
+            className="ld-status"
+            role="status"
+            data-mode={
+              busy
+                ? "busy"
+                : signal === "API sin conexión"
+                  ? "down"
+                  : signal === "API en línea"
+                    ? "ok"
+                    : "warn"
+            }
+          >
             {busy ? "Consultando" : signal}
           </small>
         </header>
@@ -105,7 +140,19 @@ export default function ArtistSearch({
               )}
             </div>
           </div>
-          <section aria-label="Resultados">
+          <section ref={panel} aria-label="Resultados" aria-busy={busy}>
+            <div className="ld-readout">
+              <span>
+                {data?.cache === "HIT"
+                  ? "Caché · HIT"
+                  : data?.cache === "MISS"
+                    ? "MusicBrainz · MISS"
+                    : "Caché · —"}
+              </span>
+              <span title="Tiempo de respuesta medido en el navegador">
+                {data ? data.ms || "<1" : "—"} ms
+              </span>
+            </div>
             <div className="ld-head">
               <h2>Resultados</h2>
               <small role="status">
@@ -113,7 +160,9 @@ export default function ArtistSearch({
                   ? "Buscando…"
                   : data
                     ? data.results.length + " de " + data.total
-                    : "En espera"}
+                    : error
+                      ? "Error"
+                      : "En espera"}
               </small>
             </div>
             {!data?.results.length ? (

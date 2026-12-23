@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from contextvars import ContextVar
 from weakref import WeakValueDictionary
 
 from cachetools import TTLCache
@@ -10,6 +11,7 @@ from app.schemas.artist import ArtistSearchResponse
 from app.services import musicbrainz
 
 logger = logging.getLogger("uvicorn.error")
+cache_status: ContextVar[str | None] = ContextVar("artist_cache_status", default=None)
 CACHE_SECONDS = 30 * 60
 MAX_SEARCHES = 500
 Key = tuple[str, int]
@@ -29,7 +31,9 @@ async def search_artists(query: str, limit: int = 10) -> ArtistSearchResponse:
             logger.info("Artist cache MISS | limit=%d", limit)
             result = await musicbrainz.search_artists(clean, limit)
             _cache[key] = result
+            cache_status.set("MISS")
         else:
+            cache_status.set("HIT")
             logger.info("Artist cache HIT | limit=%d", limit)
 
         # Keep the caller's spelling and isolate mutable nested model data.

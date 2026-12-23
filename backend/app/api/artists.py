@@ -1,8 +1,8 @@
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.schemas.artist import ArtistSearchResponse
-from app.services.artist_cache import search_artists
+from app.services.artist_cache import cache_status, search_artists
 
 router = APIRouter(
     prefix="/api/v1/artists",
@@ -16,6 +16,7 @@ router = APIRouter(
     summary="Search musical artists",
 )
 async def search_artist(
+    response: Response,
     q: str = Query(
         ...,
         min_length=1,
@@ -38,7 +39,16 @@ async def search_artist(
         )
 
     try:
-        return await search_artists(query, limit)
+        token = cache_status.set(None)
+        try:
+            result = await search_artists(query, limit)
+            status = cache_status.get()
+        finally:
+            cache_status.reset(token)
+        if status:
+            response.headers["X-Cache"] = status
+        response.headers["Cache-Control"] = "no-store"
+        return result
 
     except httpx.TimeoutException:
         raise HTTPException(

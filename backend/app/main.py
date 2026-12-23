@@ -18,6 +18,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"],
+    expose_headers=["X-Cache"],
 )
 
 app.include_router(artists_router)
